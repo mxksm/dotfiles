@@ -1,0 +1,2 @@
+# Check for saved files every 100 ms during continuous compilation.
+$sleep_time = 0.1;
