@@ -49,12 +49,31 @@ for preset, name in pairs(names) do
   assert(vim.deep_equal(original, colors), 'appearance must not mutate shared presets')
   local source = by_name[name]
   local editor = sync.colors { background = source.custom_background_color, foreground = source.custom_text_color }
+  for _, range in ipairs { 'ansi', 'brights' } do
+    assert(#colors[range] == 8 and vim.deep_equal(editor[range], colors[range]), name .. ' shell/editor palette')
+    if preset == 'monokai' then assert(colors[range][5] == '#e6db74', 'yellow eza directory and icon') end
+  end
   assert(vim.deep_equal(tabs, check_render(editor)), name .. ': shell and editor have identical tabs')
   assert(state.write(preset))
   assert(vim.deep_equal(tabs, check_render(state.read(presets, 'monokai'))), 'saved preset startup')
   assert(state.write_colors(editor))
+  assert(vim.deep_equal(state.read(presets, 'monokai').ansi, colors.ansi), 'saved ANSI colors')
   assert(vim.deep_equal(tabs, check_render(state.read(presets, 'monokai'))), 'saved editor startup')
 end
+local old = vim.deepcopy(presets.monokai)
+old.ansi, old.brights = presets.slate.ansi, nil
+assert(state.write_colors(old))
+local restored = state.read(presets, 'monokai')
+assert(restored.ansi[5] == '#e6db74' and restored.brights[5] == '#e6db74', 'stale saved palette repaired')
+local updates = 0
+local window = {
+  get_config_overrides = function() return { colors = old } end,
+  effective_config = function() return { colors = old, window_frame = ui.tab_appearance(old).window_frame } end,
+  set_config_overrides = function(_, value) old = value.colors; updates = updates + 1 end,
+}
+handlers['window-config-reloaded'](window)
+handlers['window-config-reloaded'](window)
+assert(updates == 1 and old.ansi[5] == '#e6db74' and old.brights[5] == '#e6db74', 'live palette repaired once')
 for _, entry in ipairs(catalog) do
   check_render(sync.colors { background = entry.colors.custom_background_color,
     foreground = entry.colors.custom_text_color })

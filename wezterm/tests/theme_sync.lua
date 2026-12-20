@@ -105,7 +105,10 @@ for _, binding in ipairs(require 'keys') do
       .. editor_themes.selected() .. ' / ' .. overrides.colors.background)
     assert(require('nvconfig').base46.theme == names[binding.key], 'actual editor theme changed')
     assert(vim.deep_equal(shortcut_tabs, overrides.colors.tab_bar), 'editor reply cannot change tab styling')
-    assert(vim.deep_equal(overrides.colors.ansi, editor.palette().ansi), 'full editor ANSI palette synced')
+    for _, range in ipairs { 'ansi', 'brights' } do
+      assert(#presets[name][range] == 8 and vim.deep_equal(overrides.colors[range], presets[name][range]),
+        'editor reply preserves ' .. name .. ' ' .. range)
+    end
     vim.api.nvim_exec_autocmds('FocusGained', {})
     vim.api.nvim_exec_autocmds('SafeState', {})
     assert(overrides.colors.background == expected, 'focus preserves ' .. name)

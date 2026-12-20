@@ -1,5 +1,16 @@
 local wezterm = require 'wezterm'
 local M = {}
+local presets = require 'themes'
+
+-- Neovim's terminal_color_* globals may be absent or still belong to the
+-- previous theme. Recognize favorites by both editor colors, ignoring case.
+function M.preset(value)
+  if not value or not value.background or not value.foreground then return end
+  for _, preset in pairs(presets) do
+    if preset.background:lower() == value.background:lower()
+      and preset.foreground:lower() == value.foreground:lower() then return preset end
+  end
+end
 
 local function color(value)
   return type(value) == 'string' and value:match('^#%x%x%x%x%x%x$') ~= nil
@@ -11,8 +22,9 @@ function M.colors(value)
   local bg, fg = value.background, value.foreground
   local colors = { background = bg, foreground = fg, cursor_bg = fg, cursor_fg = bg,
     selection_bg = fg, selection_fg = bg }
+  local source = M.preset(value) or value
   for _, name in ipairs { 'ansi', 'brights' } do
-    local list = value[name]
+    local list = source[name]
     if type(list) == 'table' and #list == 8 then
       local valid = true
       for _, entry in ipairs(list) do if not color(entry) then valid = false end end

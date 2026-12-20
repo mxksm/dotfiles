@@ -130,14 +130,21 @@ local function apply(config)
     local effective = window:effective_config()
     local expected = tab_colors.for_palette(effective.colors)
     local repair_tabs = not matches(effective.colors.tab_bar, expected)
+    local preset = require('nvim_theme').preset(overrides.colors)
+    local repair_palette = preset and (not matches(overrides.colors.ansi, preset.ansi)
+      or not matches(overrides.colors.brights, preset.brights))
     local appearance = tab_appearance(effective.colors).window_frame
     local frame = overrides.window_frame or effective.window_frame or {}
     local repair_frame = false
     for key, value in pairs(appearance) do
       if key ~= 'font' and frame[key] ~= value then repair_frame = true end
     end
-    if repair_tabs or repair_frame
+    if repair_tabs or repair_frame or repair_palette
       or (overrides.background and next(overrides.background)) then
+      if repair_palette then
+        overrides.colors.ansi = preset.ansi
+        overrides.colors.brights = preset.brights
+      end
       if repair_tabs then
         overrides.colors = overrides.colors or {}
         overrides.colors.tab_bar = expected
